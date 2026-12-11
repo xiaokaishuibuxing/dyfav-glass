@@ -98,10 +98,11 @@
   @media(min-width:640px){.grid{grid-template-columns:repeat(3,1fr);gap:16px}}
   @media(min-width:960px){.grid{grid-template-columns:repeat(4,1fr)}}
   .card{position:relative;border-radius:20px;overflow:hidden;text-decoration:none;color:#fff8f2;display:block;
-    aspect-ratio:3/4;background:var(--surface);border:1px solid var(--line);box-shadow:var(--card-shadow);
+    aspect-ratio:3/4;background:linear-gradient(160deg,#f0d9c8,#e5b896 55%,#d97757);border:1px solid var(--line);box-shadow:var(--card-shadow);
     -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
     transition:transform .4s var(--spring),border-color .18s ease,box-shadow .18s ease}
   .card img{-webkit-user-drag:none;pointer-events:none}
+  img.broken{opacity:0}
   .card:hover{transform:translateY(-3px);border-color:var(--clay)}
   /* finger-follow highlight: card under the sliding finger lights up */
   .card.touching{border-color:var(--clay);z-index:2;
@@ -140,7 +141,7 @@
     -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
     opacity:0;visibility:hidden;transition:opacity .22s ease,visibility 0s .22s}
   .preview.show{opacity:1;visibility:visible;transition:opacity .22s ease}
-  .preview-card{position:relative;width:min(400px,86vw);aspect-ratio:3/4;max-height:76vh;border-radius:26px;
+  .preview-card{background:linear-gradient(160deg,#f0d9c8,#e5b896 55%,#d97757);position:relative;width:min(400px,86vw);aspect-ratio:3/4;max-height:76vh;border-radius:26px;
     overflow:hidden;border:1px solid var(--glass-line);box-shadow:var(--shadow);color:#fff8f2;
     transform:scale(.9) translateY(14px);transition:transform .45s var(--spring)}
   .preview.show .preview-card{transform:none}
@@ -251,7 +252,7 @@
   .sheet-back.open{display:flex}
   .sheet{width:min(460px,100%);border-radius:28px;padding:14px;animation:rise .5s var(--spring)}
   @keyframes rise{from{transform:translateY(42px) scale(.97);opacity:0}to{transform:none;opacity:1}}
-  .sheet img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:18px;display:block}
+  .sheet img{background:linear-gradient(160deg,#f0d9c8,#e5b896 55%,#d97757);width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:18px;display:block}
   .sheet h2{font-family:var(--serif);font-size:17.5px;font-weight:600;line-height:1.55;margin:15px 4px 5px;word-break:break-word}
   .sheet .by{font-size:13px;color:var(--ink2);margin:0 4px 15px}
   .sheet .actions{display:flex;gap:9px}
@@ -424,14 +425,14 @@
 
 <div class="preview" id="preview" aria-hidden="true">
   <div class="preview-card">
-    <img id="previewImg" alt="">
+    <img id="previewImg" alt="" referrerpolicy="no-referrer" onerror="this.classList.add('broken')">
     <div class="info"><p class="title" id="previewTitle"></p><p class="by" id="previewBy"></p></div>
   </div>
 </div>
 
 <div class="sheet-back" id="sheetBack" role="dialog" aria-modal="true" aria-label="随机收藏">
   <div class="sheet glass">
-    <img id="sheetImg" alt="">
+    <img id="sheetImg" alt="" referrerpolicy="no-referrer" onerror="this.classList.add('broken')">
     <h2 id="sheetTitle"></h2>
     <p class="by" id="sheetBy"></p>
     <div class="actions">
@@ -502,6 +503,7 @@ var lens = document.getElementById("tabLens");
 var catPanel = document.getElementById("catPanel");
 var catGrid = document.getElementById("catGrid");
 
+  function coverSrc(it){var c=it[5]||"";return /^https?:\/\//.test(c)?c:("assets/covers/"+c);}
 function esc(s){return String(s||"").replace(/[&<>\"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function fmtMonth(ym){ return ym.slice(0,4) + "年" + parseInt(ym.slice(5,7),10) + "月"; }
 
@@ -594,7 +596,7 @@ function render(){
   grid.innerHTML = list.slice(0, state.shown).map(function(it){
     var idx = it[6], seen = !!seenSet[idx];
     return '<a class="card' + (seen ? " seen" : "") + '" data-idx="' + idx + '" href="' + esc(it[4]) + '" target="_blank" rel="noopener" aria-label="' + esc(it[1]) + (seen ? "（已看过）" : "") + '">'
-      + '<img src="assets/covers/' + it[5] + '" alt="' + esc(it[1]) + '" loading="lazy" decoding="async">'
+      + '<img src="' + esc(coverSrc(it)) + '" alt="' + esc(it[1]) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.classList.add(\'broken\')">'
       + (account === "all" ? '<span class="acct-badge" aria-hidden="true">' + (it[7] ? "二" : "一") + "</span>" : "")
       + '<span class="info"><span class="title">' + esc(it[1]) + '</span>'
       + '<span class="by"><span class="author" data-author="' + esc(it[2]) + '">' + esc(it[2]) + '</span><span>' + esc(it[3]) + '</span></span></span>'
@@ -848,7 +850,7 @@ function drawRandom(){
   var pool = filtered().length ? filtered() : ITEMS;
   var it = pool[Math.floor(Math.random() * pool.length)];
   sheetIdx = it[6];
-  document.getElementById("sheetImg").src = "assets/covers/" + it[5];
+  var si=document.getElementById("sheetImg");si.classList.remove("broken");si.src = coverSrc(it);
   document.getElementById("sheetImg").alt = it[1];
   document.getElementById("sheetTitle").textContent = it[1];
   document.getElementById("sheetBy").textContent = (it[2] ? it[2] + " · " : "") + it[3];
@@ -961,7 +963,7 @@ function unlight(delay){
 function showPreview(card){
   var it = ALL_ITEMS[parseInt(card.dataset.idx, 10)];
   if (!it) return;
-  document.getElementById("previewImg").src = "assets/covers/" + it[5];
+  var pi=document.getElementById("previewImg");pi.classList.remove("broken");pi.src = coverSrc(it);
   document.getElementById("previewImg").alt = it[1];
   document.getElementById("previewTitle").textContent = it[1];
   document.getElementById("previewBy").textContent = (it[2] ? it[2] + " · " : "") + it[3];
