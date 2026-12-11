@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Cache-Control" content="no-cache">
-<!-- dyfav-glass v5 topbar-slim -->
+<!-- dyfav-glass v6 topbar-hide-fix -->
 <link rel="icon" href="data:,">
 <title>抖音收藏</title>
 <style>
@@ -39,7 +39,7 @@
   body{
     font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","PingFang SC","Noto Sans SC",sans-serif;
     letter-spacing:-.01em;
-    background:var(--bg); color:var(--ink); min-height:100vh; overflow-x:hidden;
+    background:var(--bg); color:var(--ink); min-height:100vh; overflow-x:clip;
     padding-bottom:calc(130px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     transition:background .3s ease,color .3s ease;
   }
@@ -54,8 +54,8 @@
     transition:background .3s ease,border-color .3s ease;
   }
   /* ---------- header ---------- */
-  .topbar{position:sticky;top:6px;z-index:30;padding-top:8px;margin-bottom:14px;transition:transform .45s var(--spring),opacity .3s ease;will-change:transform}
-  .topbar.bar-hidden{transform:translateY(calc(-100% - 20px));opacity:0;pointer-events:none}
+  .topbar{position:sticky;top:6px;z-index:30;padding-top:8px;margin-bottom:14px;transition:transform .45s var(--spring),opacity .3s ease,visibility 0s;will-change:transform}
+  .topbar.bar-hidden{transform:translateY(-110%);opacity:0;visibility:hidden;pointer-events:none;transition:transform .45s var(--spring),opacity .3s ease,visibility 0s .45s}
   header{display:flex;align-items:center;flex-wrap:nowrap;gap:10px;padding:2px 2px 8px}
   /* ---------- account switcher: glass lens beside the title ---------- */
   .acct{position:relative;display:flex;gap:2px;margin-left:auto;padding:3px;border-radius:999px}
@@ -694,11 +694,14 @@ function paintTopBtn(){
 }
 var topbar = document.getElementById("topbar");
 function topBusy(){
+  /* sheetBack 用 .open 类控制显隐，没有 hidden 属性；
+     旧代码查 !sheetBack.hidden 恒为 true，导致顶栏永不隐藏（v6 修复） */
+  var sheet = document.getElementById("sheetBack");
   return dockBusy() || !catPanel.hidden
-    || (typeof sheetBack !== "undefined" && sheetBack && !sheetBack.hidden);
+    || (sheet && sheet.classList.contains("open"));
 }
 function setTop(hidden){
-  topbar.classList.toggle("bar-hidden", hidden && !topBusy());
+  topbar.classList.toggle("bar-hidden", !!hidden && !topBusy());
 }
 function setDock(collapsed){
   dock.classList.toggle("collapsed", collapsed);
@@ -730,26 +733,31 @@ function scrollTopNow(){
   var el = document.scrollingElement || document.documentElement;
   return Math.max(window.scrollY || 0, el ? el.scrollTop : 0);
 }
-var lastY = scrollTopNow(), accum = 0, scrollTick = false;
+var lastY = scrollTopNow(), accum = 0, scrollTick = false, lastScrollAt = 0;
+function applyChrome(hide){
+  if (hide && topBusy()) return;
+  setDock(hide); setTop(hide);
+}
 function onScrollMove(){
+  lastScrollAt = Date.now();
   if (scrollTick) return; scrollTick = true;
   requestAnimationFrame(function(){
     scrollTick = false;
     var y = scrollTopNow(), dy = y - lastY; lastY = y;
-    if (y < 60 || dockBusy()){ accum = 0; setDock(false); setTop(false); return; }
-    if (dy > 0){ accum = accum > 0 ? accum + dy : dy; }       /* 上滑浏览：收缩 */
-    else if (dy < 0){ accum = accum < 0 ? accum + dy : dy; }  /* 下滑回看：展开 */
-    if (accum > 24){ setDock(true); setTop(true); accum = 0; }
-    else if (accum < -24){ setDock(false); setTop(false); accum = 0; }
+    if (y < 60 || dockBusy()){ accum = 0; applyChrome(false); }
+    else {
+      if (dy > 0) accum = accum > 0 ? accum + dy : dy;        /* 上滑浏览：收起 */
+      else if (dy < 0) accum = accum < 0 ? accum + dy : dy;   /* 下滑回看：展开 */
+      if (accum > 24){ applyChrome(true); accum = 0; }
+      else if (accum < -24){ applyChrome(false); accum = 0; }
+    }
     paintTopBtn();
     locatorOnScroll();
   });
 }
 window.addEventListener("scroll", onScrollMove, {passive:true});
-document.addEventListener("scroll", onScrollMove, {passive:true});
-/* Touch fallback: some webviews throttle scroll events, so the finger's own
-   travel drives the same collapse/expand. Touches starting on the dock,
-   tabs or sheet are ignored so controls never fight the gesture. */
+/* Touch fallback only when scroll events are not firing (throttled webviews);
+   if a scroll event arrived in the last 300ms, touch does nothing. */
 var dockTouchY = null, dockTouchAccum = 0;
 document.addEventListener("touchstart", function(e){
   if (e.touches.length !== 1 || e.target.closest("#dock,.tabs-wrap,.sheet-back")) {
@@ -760,11 +768,12 @@ document.addEventListener("touchstart", function(e){
 document.addEventListener("touchmove", function(e){
   if (dockTouchY === null || e.touches.length !== 1) return;
   var y = e.touches[0].clientY, dy = dockTouchY - y; dockTouchY = y;
-  if (dockBusy()){ dockTouchAccum = 0; setDock(false); setTop(false); return; }
-  if (dy > 0){ dockTouchAccum = dockTouchAccum > 0 ? dockTouchAccum + dy : dy; }
-  else if (dy < 0){ dockTouchAccum = dockTouchAccum < 0 ? dockTouchAccum + dy : dy; }
-  if (dockTouchAccum > 30 && scrollTopNow() > 60){ setDock(true); setTop(true); dockTouchAccum = 0; }
-  else if (dockTouchAccum < -30){ setDock(false); setTop(false); dockTouchAccum = 0; }
+  if (Date.now() - lastScrollAt < 300) return;   /* scroll 在工作，不打架 */
+  if (dockBusy()){ dockTouchAccum = 0; applyChrome(false); return; }
+  if (dy > 0) dockTouchAccum = dockTouchAccum > 0 ? dockTouchAccum + dy : dy;
+  else if (dy < 0) dockTouchAccum = dockTouchAccum < 0 ? dockTouchAccum + dy : dy;
+  if (dockTouchAccum > 30 && scrollTopNow() > 60){ applyChrome(true); dockTouchAccum = 0; }
+  else if (dockTouchAccum < -30){ applyChrome(false); dockTouchAccum = 0; }
 }, {passive:true});
 document.addEventListener("touchend", function(){ dockTouchY = null; }, {passive:true});
 document.addEventListener("touchcancel", function(){ dockTouchY = null; }, {passive:true});
