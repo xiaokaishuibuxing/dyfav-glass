@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<meta http-equiv="Cache-Control" content="no-cache">
+<!-- dyfav-glass v5 topbar-slim -->
 <link rel="icon" href="data:,">
 <title>抖音收藏</title>
 <style>
@@ -52,16 +54,16 @@
     transition:background .3s ease,border-color .3s ease;
   }
   /* ---------- header ---------- */
-  .topbar{position:sticky;top:8px;z-index:30;padding-top:14px;margin-bottom:22px;transition:transform .5s var(--spring),opacity .35s ease}
+  .topbar{position:sticky;top:6px;z-index:30;padding-top:8px;margin-bottom:14px;transition:transform .45s var(--spring),opacity .3s ease;will-change:transform}
   .topbar.bar-hidden{transform:translateY(calc(-100% - 20px));opacity:0;pointer-events:none}
-  header{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:6px 2px 14px}
+  header{display:flex;align-items:center;flex-wrap:nowrap;gap:10px;padding:2px 2px 8px}
   /* ---------- account switcher: glass lens beside the title ---------- */
-  .acct{position:relative;display:flex;gap:4px;margin-left:auto;padding:4px;border-radius:999px}
-  .acct-lens{position:absolute;top:4px;left:4px;height:40px;border-radius:999px;background:var(--clay-glass);
+  .acct{position:relative;display:flex;gap:2px;margin-left:auto;padding:3px;border-radius:999px}
+  .acct-lens{position:absolute;top:3px;left:3px;height:32px;border-radius:999px;background:var(--clay-glass);
     pointer-events:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,60,130,.25),0 8px 20px rgba(0,102,204,.35);
     transition:transform .45s var(--spring),width .45s var(--spring)}
   .acct-btn{position:relative;z-index:1;border:0;background:none;cursor:pointer;font:inherit;
-    font-size:13px;font-weight:650;color:var(--ink2);height:40px;min-height:40px;padding:0 14px;border-radius:999px;
+    font-size:12.5px;font-weight:600;color:var(--ink2);height:32px;min-height:32px;padding:0 11px;border-radius:999px;
     display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
     transition:color .25s ease,transform .3s var(--spring)}
   .acct-btn .n{font-size:11px;font-weight:550;opacity:.62;font-variant-numeric:tabular-nums}
@@ -74,16 +76,16 @@
     box-shadow:0 2px 8px rgba(0,0,0,.3)}
   .spark{display:none}
   @keyframes spin{to{transform:rotate(360deg)}}
-  h1{font-family:var(--serif);font-size:32px;font-weight:700;letter-spacing:-.022em;line-height:1.08}
+  h1{font-family:var(--serif);font-size:21px;flex:none;font-weight:700;letter-spacing:-.022em;line-height:1.08}
   /* ---------- category tabs ---------- */
   .tabs-wrap{position:relative}
-  .tabs-bar{border-radius:26px;padding:6px}
-  .tabs{position:relative;display:flex;flex-wrap:wrap;gap:4px 6px}
-  .tab-lens{position:absolute;top:0;left:0;height:40px;border-radius:999px;background:var(--clay-glass);
+  .tabs-bar{border-radius:999px;padding:4px}
+  .tabs{position:relative;display:flex;flex-wrap:nowrap;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tabs::-webkit-scrollbar{display:none}
+  .tab-lens{position:absolute;top:0;left:0;height:34px;border-radius:999px;background:var(--clay-glass);
     pointer-events:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,60,130,.25),0 8px 20px rgba(0,102,204,.35);
     transition:transform .45s var(--spring),width .45s var(--spring),height .45s var(--spring)}
   .tab{position:relative;z-index:1;flex:none;border:0;background:none;cursor:pointer;font:inherit;
-    font-size:13.5px;font-weight:600;color:var(--ink2);height:40px;min-height:40px;padding:0 16px;border-radius:999px;
+    font-size:13px;font-weight:600;color:var(--ink2);height:34px;min-height:34px;padding:0 13px;white-space:nowrap;border-radius:999px;
     display:inline-flex;align-items:center;gap:4px;
     transition:color .25s ease,transform .3s var(--spring)}
   .tab.active{color:var(--lens-ink)}
@@ -383,9 +385,9 @@
     <h1>收藏</h1>
     <div class="acct glass" id="acctSwitch" role="tablist" aria-label="账号">
       <div class="acct-lens" id="acctLens"></div>
-      <button class="acct-btn active" data-acct="a1" role="tab" aria-selected="true">账号一<span class="n">1,088</span></button>
-      <button class="acct-btn" data-acct="a2" role="tab" aria-selected="false">账号二<span class="n">490</span></button>
-      <button class="acct-btn" data-acct="all" role="tab" aria-selected="false">全部<span class="n">1,578</span></button>
+      <button class="acct-btn active" data-acct="a1" role="tab" aria-selected="true">账号一</button>
+      <button class="acct-btn" data-acct="a2" role="tab" aria-selected="false">账号二</button>
+      <button class="acct-btn" data-acct="all" role="tab" aria-selected="false">全部</button>
     </div>
   </header>
 
@@ -737,8 +739,8 @@ function onScrollMove(){
     if (y < 60 || dockBusy()){ accum = 0; setDock(false); setTop(false); return; }
     if (dy > 0){ accum = accum > 0 ? accum + dy : dy; }       /* 上滑浏览：收缩 */
     else if (dy < 0){ accum = accum < 0 ? accum + dy : dy; }  /* 下滑回看：展开 */
-    if (accum > 36){ setDock(true); setTop(true); accum = 0; }
-    else if (accum < -36){ setDock(false); setTop(false); accum = 0; }
+    if (accum > 24){ setDock(true); setTop(true); accum = 0; }
+    else if (accum < -24){ setDock(false); setTop(false); accum = 0; }
     paintTopBtn();
     locatorOnScroll();
   });
@@ -761,8 +763,8 @@ document.addEventListener("touchmove", function(e){
   if (dockBusy()){ dockTouchAccum = 0; setDock(false); setTop(false); return; }
   if (dy > 0){ dockTouchAccum = dockTouchAccum > 0 ? dockTouchAccum + dy : dy; }
   else if (dy < 0){ dockTouchAccum = dockTouchAccum < 0 ? dockTouchAccum + dy : dy; }
-  if (dockTouchAccum > 44 && scrollTopNow() > 60){ setDock(true); setTop(true); dockTouchAccum = 0; }
-  else if (dockTouchAccum < -44){ setDock(false); setTop(false); dockTouchAccum = 0; }
+  if (dockTouchAccum > 30 && scrollTopNow() > 60){ setDock(true); setTop(true); dockTouchAccum = 0; }
+  else if (dockTouchAccum < -30){ setDock(false); setTop(false); dockTouchAccum = 0; }
 }, {passive:true});
 document.addEventListener("touchend", function(){ dockTouchY = null; }, {passive:true});
 document.addEventListener("touchcancel", function(){ dockTouchY = null; }, {passive:true});
@@ -1224,7 +1226,7 @@ function moveAcctLens(){
     b.setAttribute("aria-selected", on ? "true" : "false");
   });
   acctLens.style.width = btn.offsetWidth + "px";
-  acctLens.style.transform = "translateX(" + (btn.offsetLeft - 4) + "px)";
+  acctLens.style.transform = "translateX(" + (btn.offsetLeft - 3) + "px)";
 }
 function switchAccount(name){
   if (name === account || !ACCOUNTS[name]) return;
