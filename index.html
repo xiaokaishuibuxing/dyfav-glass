@@ -52,17 +52,19 @@
     transition:background .3s ease,border-color .3s ease;
   }
   /* ---------- header ---------- */
-  header{display:flex;align-items:center;flex-wrap:wrap;gap:16px 20px;padding:52px 2px 30px}
+  .topbar{position:sticky;top:8px;z-index:30;padding-top:14px;margin-bottom:22px;transition:transform .5s var(--spring),opacity .35s ease}
+  .topbar.bar-hidden{transform:translateY(calc(-100% - 20px));opacity:0;pointer-events:none}
+  header{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:6px 2px 14px}
   /* ---------- account switcher: glass lens beside the title ---------- */
-  .acct{position:relative;display:flex;gap:6px;margin-left:auto;padding:5px;border-radius:999px}
-  .acct-lens{position:absolute;top:5px;left:5px;height:44px;border-radius:999px;background:var(--clay-glass);
+  .acct{position:relative;display:flex;gap:4px;margin-left:auto;padding:4px;border-radius:999px}
+  .acct-lens{position:absolute;top:4px;left:4px;height:40px;border-radius:999px;background:var(--clay-glass);
     pointer-events:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,60,130,.25),0 8px 20px rgba(0,102,204,.35);
     transition:transform .45s var(--spring),width .45s var(--spring)}
   .acct-btn{position:relative;z-index:1;border:0;background:none;cursor:pointer;font:inherit;
-    font-size:14px;font-weight:650;color:var(--ink2);height:44px;min-height:44px;padding:0 18px;border-radius:999px;
+    font-size:13px;font-weight:650;color:var(--ink2);height:40px;min-height:40px;padding:0 14px;border-radius:999px;
     display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
     transition:color .25s ease,transform .3s var(--spring)}
-  .acct-btn .n{font-size:11.5px;font-weight:550;opacity:.62;font-variant-numeric:tabular-nums}
+  .acct-btn .n{font-size:11px;font-weight:550;opacity:.62;font-variant-numeric:tabular-nums}
   .acct-btn.active{color:var(--lens-ink)}
   
   /* merged view: tiny 一/二 badge on each cover */
@@ -72,16 +74,16 @@
     box-shadow:0 2px 8px rgba(0,0,0,.3)}
   .spark{display:none}
   @keyframes spin{to{transform:rotate(360deg)}}
-  h1{font-family:var(--serif);font-size:40px;font-weight:700;letter-spacing:-.022em;line-height:1.08}
+  h1{font-family:var(--serif);font-size:32px;font-weight:700;letter-spacing:-.022em;line-height:1.08}
   /* ---------- category tabs ---------- */
-  .tabs-wrap{position:sticky;top:12px;z-index:30;margin-bottom:30px}
-  .tabs-bar{border-radius:30px;padding:8px}
-  .tabs{position:relative;display:flex;flex-wrap:wrap;gap:6px 8px}
-  .tab-lens{position:absolute;top:0;left:0;height:44px;border-radius:999px;background:var(--clay-glass);
+  .tabs-wrap{position:relative}
+  .tabs-bar{border-radius:26px;padding:6px}
+  .tabs{position:relative;display:flex;flex-wrap:wrap;gap:4px 6px}
+  .tab-lens{position:absolute;top:0;left:0;height:40px;border-radius:999px;background:var(--clay-glass);
     pointer-events:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,60,130,.25),0 8px 20px rgba(0,102,204,.35);
     transition:transform .45s var(--spring),width .45s var(--spring),height .45s var(--spring)}
   .tab{position:relative;z-index:1;flex:none;border:0;background:none;cursor:pointer;font:inherit;
-    font-size:15px;font-weight:600;color:var(--ink2);height:44px;min-height:44px;padding:0 20px;border-radius:999px;
+    font-size:13.5px;font-weight:600;color:var(--ink2);height:40px;min-height:40px;padding:0 16px;border-radius:999px;
     display:inline-flex;align-items:center;gap:4px;
     transition:color .25s ease,transform .3s var(--spring)}
   .tab.active{color:var(--lens-ink)}
@@ -94,8 +96,8 @@
   .cat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
   @media(min-width:640px){.cat-grid{grid-template-columns:repeat(4,1fr)}}
   .cat-item{display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;cursor:pointer;
-    font:inherit;font-size:14.5px;font-weight:550;color:var(--ink);background:none;text-align:left;
-    padding:14px 16px;min-height:52px;border-radius:18px;transition:background .2s ease,color .2s ease,transform .3s var(--spring)}
+    font:inherit;font-size:13.5px;font-weight:550;color:var(--ink);background:none;text-align:left;
+    padding:10px 14px;min-height:44px;border-radius:18px;transition:background .2s ease,color .2s ease,transform .3s var(--spring)}
   .cat-item:hover{background:var(--clay-tint)}
   
   .cat-item.active{background:var(--clay);color:var(--lens-ink)}
@@ -375,6 +377,7 @@
 </head>
 <body>
 <div class="wrap">
+  <div class="topbar" id="topbar">
   <header>
     <svg class="spark" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2L3.8 16.8"/></svg>
     <h1>收藏</h1>
@@ -396,6 +399,7 @@
     <div class="cat-panel glass" id="catPanel" hidden>
       <div class="cat-grid" id="catGrid"></div>
     </div>
+  </div>
   </div>
 
   <div class="author-bar" id="authorBar" hidden>
@@ -686,6 +690,14 @@ function paintTopBtn(){
   topBtn.classList.toggle("show",
     dock.classList.contains("collapsed") && scrollTopNow() > 240);
 }
+var topbar = document.getElementById("topbar");
+function topBusy(){
+  return dockBusy() || !catPanel.hidden
+    || (typeof sheetBack !== "undefined" && sheetBack && !sheetBack.hidden);
+}
+function setTop(hidden){
+  topbar.classList.toggle("bar-hidden", hidden && !topBusy());
+}
 function setDock(collapsed){
   dock.classList.toggle("collapsed", collapsed);
   dockOpen.setAttribute("aria-expanded", collapsed ? "false" : "true");
@@ -722,11 +734,11 @@ function onScrollMove(){
   requestAnimationFrame(function(){
     scrollTick = false;
     var y = scrollTopNow(), dy = y - lastY; lastY = y;
-    if (y < 60 || dockBusy()){ accum = 0; setDock(false); return; }
+    if (y < 60 || dockBusy()){ accum = 0; setDock(false); setTop(false); return; }
     if (dy > 0){ accum = accum > 0 ? accum + dy : dy; }       /* 上滑浏览：收缩 */
     else if (dy < 0){ accum = accum < 0 ? accum + dy : dy; }  /* 下滑回看：展开 */
-    if (accum > 36){ setDock(true); accum = 0; }
-    else if (accum < -36){ setDock(false); accum = 0; }
+    if (accum > 36){ setDock(true); setTop(true); accum = 0; }
+    else if (accum < -36){ setDock(false); setTop(false); accum = 0; }
     paintTopBtn();
     locatorOnScroll();
   });
@@ -746,11 +758,11 @@ document.addEventListener("touchstart", function(e){
 document.addEventListener("touchmove", function(e){
   if (dockTouchY === null || e.touches.length !== 1) return;
   var y = e.touches[0].clientY, dy = dockTouchY - y; dockTouchY = y;
-  if (dockBusy()){ dockTouchAccum = 0; setDock(false); return; }
+  if (dockBusy()){ dockTouchAccum = 0; setDock(false); setTop(false); return; }
   if (dy > 0){ dockTouchAccum = dockTouchAccum > 0 ? dockTouchAccum + dy : dy; }
   else if (dy < 0){ dockTouchAccum = dockTouchAccum < 0 ? dockTouchAccum + dy : dy; }
-  if (dockTouchAccum > 44 && scrollTopNow() > 60){ setDock(true); dockTouchAccum = 0; }
-  else if (dockTouchAccum < -44){ setDock(false); dockTouchAccum = 0; }
+  if (dockTouchAccum > 44 && scrollTopNow() > 60){ setDock(true); setTop(true); dockTouchAccum = 0; }
+  else if (dockTouchAccum < -44){ setDock(false); setTop(false); dockTouchAccum = 0; }
 }, {passive:true});
 document.addEventListener("touchend", function(){ dockTouchY = null; }, {passive:true});
 document.addEventListener("touchcancel", function(){ dockTouchY = null; }, {passive:true});
@@ -1212,7 +1224,7 @@ function moveAcctLens(){
     b.setAttribute("aria-selected", on ? "true" : "false");
   });
   acctLens.style.width = btn.offsetWidth + "px";
-  acctLens.style.transform = "translateX(" + (btn.offsetLeft - 5) + "px)";
+  acctLens.style.transform = "translateX(" + (btn.offsetLeft - 4) + "px)";
 }
 function switchAccount(name){
   if (name === account || !ACCOUNTS[name]) return;
