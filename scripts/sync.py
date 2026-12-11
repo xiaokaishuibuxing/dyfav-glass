@@ -5,6 +5,12 @@
 账号一用 douyin-open-cli 默认登录态；账号二用 DOUYIN_OPEN_CLI_AUTH_DIR=~/workspace/douyin-open-cli/auth2。
 与现有 JSON 按视频链接对比：新增的加入（按标题关键词归类），取消收藏的删掉，
 已有的保留原分类并刷新封面链接。登录失效时报错并提示重新扫码（退出码 2）。
+
+顺序约定：CLI user favorites 返回顺序即抖音收藏列表顺序（最近收藏在前，
+Cursor 为收藏时间微秒分页边界；接口不返回单条收藏时间）。数据文件 items
+严格保留该返回顺序，页面默认按此顺序显示，不按视频发布时间重排。
+每条的日期字段是视频发布时间（CreateTime），仅供年月过滤/热力条使用，
+与收藏顺序无关。
 """
 import argparse, datetime, json, os, subprocess, sys
 

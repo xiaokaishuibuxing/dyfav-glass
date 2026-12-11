@@ -456,11 +456,16 @@ document.querySelectorAll(".acct-btn .n").forEach(function(el, i){
 var CATS_ALL = CATS1.map(function(c, i){ return [c[0], c[1] + CATS2[i][1]]; });
 /* 每条收藏带稳定 id（it[6]）与所属账号（it[7]：0 账号一 / 1 账号二），
    看过标记、长按预览、定位条在切换账号后都不会串。 */
-ITEMS.forEach(function(it, i){ it[6] = i; it[7] = 0; });
-ITEMS2.forEach(function(it, i){ it[6] = ITEMS.length + i; it[7] = 1; });
+/* 数据文件顺序 = 抖音收藏列表顺序（最近收藏在前），页面不按视频发布时间重排。
+   it[8] = 该账号内的收藏位置序号；合并视图按位置序号交错（两账号无共同收藏时间戳，
+   位置 0 都是各自最新收藏），不按 it[3] 视频发布日期排序。年月过滤仍按 it[3]。 */
+ITEMS.forEach(function(it, i){ it[6] = i; it[7] = 0; it[8] = i; });
+ITEMS2.forEach(function(it, i){ it[6] = ITEMS.length + i; it[7] = 1; it[8] = i; });
 var POOL1 = ITEMS, POOL2 = ITEMS2;
 var ALL_ITEMS = POOL1.concat(POOL2);
-var POOL_ALL = ALL_ITEMS.slice().sort(function(a, b){ return a[3] < b[3] ? 1 : -1; });
+var POOL_ALL = ALL_ITEMS.slice().sort(function(a, b){
+  return (a[8] - b[8]) || (a[7] - b[7]);
+});
 var ACCOUNTS = {
   a1:  { cats: CATS1,    pool: POOL1 },
   a2:  { cats: CATS2,    pool: POOL2 },
