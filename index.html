@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Cache-Control" content="no-cache">
-<!-- dyfav-glass v8 pwa-icon-svg -->
+<!-- dyfav-glass v9 cat-panel-hide-chrome -->
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -381,6 +381,22 @@
   .cat-item:active,.pill-btn:active,.all-chip:active,.hist-chip:active{
     transform:scale(1.06);transition:transform .16s var(--spring-pop);z-index:5}
   .dock-open:active{transform:scale(1.1);transition:transform .16s var(--spring-pop)}
+
+  /* ---------- 「更多」类目面板打开时: 左右/悬浮交互元素自动隐藏, 关闭恢复 ---------- */
+  body.cat-open .locator,body.cat-open .locator.show{
+    opacity:0;visibility:hidden;pointer-events:none}
+  body.cat-open .dock{
+    opacity:0;visibility:hidden;pointer-events:none;
+    transform:translateX(-50%) translateY(18px);
+    transition:opacity .3s ease,visibility 0s .3s,transform .45s var(--spring),
+      width .55s var(--spring),height .55s var(--spring),border-radius .55s var(--spring)}
+  body.cat-open .top-btn,body.cat-open .top-btn.show{
+    opacity:0;visibility:hidden;pointer-events:none;transform:translateX(10px) scale(.8);
+    transition:opacity .25s ease,visibility 0s .25s,transform .35s var(--spring)}
+  body.cat-open .history,body.cat-open .history.show{
+    opacity:0;visibility:hidden;pointer-events:none;
+    transform:translateX(-50%) translateY(12px);
+    transition:opacity .25s ease,visibility 0s .25s,transform .35s var(--spring)}
   @media(prefers-reduced-motion:reduce){
     *{transition:none!important;animation:none!important} html{scroll-behavior:auto}
   }
@@ -616,6 +632,9 @@ function setPanel(open){
   catPanel.hidden = !open;
   moreBtn.classList.toggle("open", open);
   moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  /* 面板打开: 左右定位条/回顶部/底部胶囊/搜索历史自动隐藏, 关闭后 CSS 自动恢复 */
+  document.body.classList.toggle("cat-open", open);
+  if (open && typeof hideLocator === "function") hideLocator();
 }
 function moveLens(btn){
   lensBtn = btn;
@@ -1167,6 +1186,7 @@ function paintLocator(){
   locYm.textContent = it ? fmtMonth(it[3].slice(0, 7)) : "";
 }
 function showLocator(side){
+  if (!catPanel.hidden) return;   /* 「更多」面板打开时定位条不出现 */
   locator.classList.toggle("side-right", side === "right");
   locator.classList.toggle("side-left", side === "left");
   if (!locVisible) { locVisible = true; locator.classList.add("show"); }
