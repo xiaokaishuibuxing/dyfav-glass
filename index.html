@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Cache-Control" content="no-cache">
-<!-- dyfav-glass v18 restore-position+random-dice+cover-preload -->
+<!-- dyfav-glass v19 hamburger-account-switch -->
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -67,7 +67,11 @@
   .topbar.bar-hidden{transform:translateY(-110%);opacity:0;visibility:hidden;pointer-events:none;transition:transform .45s var(--spring),opacity .3s ease,visibility 0s .45s}
   header{display:flex;align-items:center;flex-wrap:nowrap;gap:10px;padding:2px 2px 8px}
   /* ---------- account switcher: glass lens beside the title ---------- */
-  .acct{position:relative;display:flex;gap:2px;margin-left:auto;padding:3px;border-radius:999px}
+  .acct{position:relative;display:none;gap:2px;margin-left:auto;padding:3px;border-radius:999px}
+  .acct.open{display:flex}
+  .burger{margin-left:auto;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:inherit}
+  .burger svg{transition:transform .35s var(--spring-pop)}
+  .burger.open svg{transform:rotate(90deg)}
   .acct-lens{position:absolute;top:3px;left:3px;height:32px;border-radius:999px;background:var(--clay-glass);
     pointer-events:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,60,130,.25),0 8px 20px rgba(0,102,204,.35);
     transition:transform .45s var(--spring),width .45s var(--spring)}
@@ -454,6 +458,7 @@
   <header>
     <svg class="spark" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2L3.8 16.8"/></svg>
     <h1>收藏</h1>
+    <button class="burger glass" id="burgerBtn" aria-label="切换账号" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <div class="acct glass" id="acctSwitch" role="tablist" aria-label="账号">
       <div class="acct-lens" id="acctLens"></div>
       <button class="acct-btn active" data-acct="a1" role="tab" aria-selected="true">账号一</button>
@@ -1366,8 +1371,11 @@ function switchAccount(name){
   hideLocator();
   window.scrollTo({top: 0});
 }
+var burgerBtn=document.getElementById("burgerBtn"), acctSwitch=document.getElementById("acctSwitch");
+function setAcctOpen(open){ acctSwitch.classList.toggle("open",open); burgerBtn.classList.toggle("open",open); burgerBtn.setAttribute("aria-expanded",open); burgerBtn.style.display=open?"none":""; if(open) requestAnimationFrame(function(){ moveAcctLens(); }); }
+burgerBtn.addEventListener("click", function(){ setAcctOpen(!acctSwitch.classList.contains("open")); });
 acctBtns.forEach(function(b){
-  b.addEventListener("click", function(){ switchAccount(b.dataset.acct); });
+  b.addEventListener("click", function(){ switchAccount(b.dataset.acct); setAcctOpen(false); });
 });
 
 
