@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Cache-Control" content="no-cache">
-<!-- dyfav-glass v22 card-not-a-link-no-ios-lift -->
+<!-- dyfav-glass v23 chrome-opposite-top-bottom -->
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -210,7 +210,7 @@
       border-radius .55s var(--spring),background .3s ease,border-color .3s ease;
   }
   .dock.tools-open{height:170px;border-radius:36px}
-  .dock.collapsed{width:66px;height:66px;transform:translateX(-50%) translateY(2px)}
+  .dock.collapsed{width:66px;height:66px;transform:translateX(-50%) translateY(10px) scale(.94);opacity:.92}
   .dock-main{height:100%;display:flex;flex-direction:column;justify-content:flex-end;
     padding:0 12px;transition:opacity .28s ease,transform .45s var(--spring),visibility 0s}
   .dock.collapsed .dock-main{opacity:0;transform:scale(.92);visibility:hidden;pointer-events:none;
@@ -498,7 +498,7 @@
   <div id="loadSentinel" aria-hidden="true" style="height:1px"></div>
 </div>
 
-<div class="dock glass" id="dock">
+<div class="dock glass collapsed" id="dock">
   <div class="dock-main">
     <div class="dock-tools" id="dockTools">
       <div class="month-box">
@@ -815,7 +815,7 @@ new IntersectionObserver(function(entries){
   if (entries.some(function(en){ return en.isIntersecting; })) maybeLoadMore();
 }, { rootMargin: "900px 0px" }).observe(loadSentinel);
 
-/* ---------- dock: 上滑收缩 / 下滑展开 (X-like) ---------- */
+/* ---------- chrome 相反联动: 上滑顶部展示+底部收缩 / 下滑顶部收起+底部展开 ---------- */
 var dock = document.getElementById("dock");
 var dockOpen = document.getElementById("dockOpen");
 var topBtn = document.getElementById("topBtn");
@@ -831,7 +831,7 @@ function topBusy(){
   /* sheetBack 用 .open 类控制显隐，没有 hidden 属性；
      旧代码查 !sheetBack.hidden 恒为 true，导致顶栏永不隐藏（v6 修复） */
   var sheet = document.getElementById("sheetBack");
-  return dockBusy() || !catPanel.hidden
+  return !catPanel.hidden
     || (sheet && sheet.classList.contains("open"));
 }
 function setTop(hidden){
@@ -843,7 +843,7 @@ function setDock(collapsed){
   paintTopBtn();
 }
 topBtn.addEventListener("click", function(){
-  setDock(false);
+  applyChrome(false);
   window.scrollTo({top: 0, behavior: "smooth"});
 });
 function dockBusy(){
@@ -851,14 +851,14 @@ function dockBusy(){
     || dock.classList.contains("tools-open");
 }
 dockOpen.addEventListener("click", function(){
-  setDock(false);
+  applyChrome(true);
   setTimeout(function(){ qInput.focus(); }, 320);
 });
 toolsBtn.addEventListener("click", function(){
   var open = dock.classList.toggle("tools-open");
   toolsBtn.classList.toggle("on", open);
   toolsBtn.setAttribute("aria-expanded", open ? "true" : "false");
-  if (open) setDock(false);
+  if (open) applyChrome(true);
   showHistory();
 });
 /* X-like: finger up (scrolling deeper, scrollY grows) collapses to the
@@ -868,9 +868,10 @@ function scrollTopNow(){
   return Math.max(window.scrollY || 0, el ? el.scrollTop : 0);
 }
 var lastY = scrollTopNow(), accum = 0, scrollTick = false, lastScrollAt = 0;
-function applyChrome(hide){
-  if (hide && topBusy()) return;
-  setDock(hide); setTop(hide);
+function applyChrome(topHidden){
+  /* 相反联动：顶部收起 <=> 底部展开；顶部展开 <=> 底部收缩 */
+  if (topHidden && topBusy()){ setDock(false); return; }
+  setTop(topHidden); setDock(!topHidden);
 }
 function onScrollMove(){
   lastScrollAt = Date.now();
@@ -878,12 +879,13 @@ function onScrollMove(){
   requestAnimationFrame(function(){
     scrollTick = false;
     var y = scrollTopNow(), dy = y - lastY; lastY = y;
-    if (y < 60 || dockBusy()){ accum = 0; applyChrome(false); }
+    if (dockBusy()){ accum = 0; applyChrome(true); }
+    else if (y < 60){ accum = 0; applyChrome(false); }
     else {
       if (dy > 0) accum = accum > 0 ? accum + dy : dy;        /* 上滑浏览：收起 */
       else if (dy < 0) accum = accum < 0 ? accum + dy : dy;   /* 下滑回看：展开 */
-      if (accum > 24){ applyChrome(true); accum = 0; }
-      else if (accum < -24){ applyChrome(false); accum = 0; }
+      if (accum > 24){ applyChrome(false); accum = 0; }       /* 上滑：顶部展示+底部收缩 */
+      else if (accum < -24){ applyChrome(true); accum = 0; }  /* 下滑：顶部收起+底部展开 */
     }
     paintTopBtn();
     locatorOnScroll();
@@ -903,11 +905,11 @@ document.addEventListener("touchmove", function(e){
   if (dockTouchY === null || e.touches.length !== 1) return;
   var y = e.touches[0].clientY, dy = dockTouchY - y; dockTouchY = y;
   if (Date.now() - lastScrollAt < 300) return;   /* scroll 在工作，不打架 */
-  if (dockBusy()){ dockTouchAccum = 0; applyChrome(false); return; }
+  if (dockBusy()){ dockTouchAccum = 0; applyChrome(true); return; }
   if (dy > 0) dockTouchAccum = dockTouchAccum > 0 ? dockTouchAccum + dy : dy;
   else if (dy < 0) dockTouchAccum = dockTouchAccum < 0 ? dockTouchAccum + dy : dy;
-  if (dockTouchAccum > 30 && scrollTopNow() > 60){ applyChrome(true); dockTouchAccum = 0; }
-  else if (dockTouchAccum < -30){ applyChrome(false); dockTouchAccum = 0; }
+  if (dockTouchAccum > 30 && scrollTopNow() > 60){ applyChrome(false); dockTouchAccum = 0; }
+  else if (dockTouchAccum < -30){ applyChrome(true); dockTouchAccum = 0; }
 }, {passive:true});
 document.addEventListener("touchend", function(){ dockTouchY = null; }, {passive:true});
 document.addEventListener("touchcancel", function(){ dockTouchY = null; }, {passive:true});
@@ -958,7 +960,7 @@ qInput.addEventListener("input", function(){
   searchBox.classList.toggle("has-text", !!qInput.value);
   render(); showHistory();
 });
-qInput.addEventListener("focus", function(){ setDock(false); showHistory(); });
+qInput.addEventListener("focus", function(){ applyChrome(true); showHistory(); });
 qInput.addEventListener("blur", function(){
   recordHistory(qInput.value);
   setTimeout(showHistory, 60);
