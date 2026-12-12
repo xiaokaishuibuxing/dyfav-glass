@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Cache-Control" content="no-cache">
-<!-- dyfav-glass v23 chrome-opposite-top-bottom -->
+<!-- dyfav-glass v24 locator-realtime-opposite -->
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -1311,30 +1311,32 @@ function scheduleLocHide(ms){
   locHideTimer = setTimeout(hideLocator, ms || 850);
 }
 function locatorOnScroll(){
-  if (!locVisible) {
-    if (scrollTopNow() < 120) return;   /* near the top there's nothing to locate */
-    /* finger side wins; plain scrolling (wheel/keys/momentum) uses the right */
-    showLocator(locStart ? locStart.side
-      : locator.classList.contains("side-left") ? "left" : "right");
-  } else {
-    paintLocator();
-  }
+  if (!locVisible && scrollTopNow() < 120 && !locTouching) return;
+  /* finger side wins in real time, even while the rail is still showing;
+     plain scrolling (wheel/keys/momentum) keeps the current side */
+  showLocator(locStart ? locStart.side
+    : locator.classList.contains("side-left") ? "left" : "right");
   if (!locTouching) scheduleLocHide(850);   /* momentum keeps it, then fades */
 }
 var locStart = null;
+function locSideFor(x){ return x < window.innerWidth / 2 ? "right" : "left"; }
 function locGestureStart(x, y, target){
   if (target.closest && target.closest("#dock,.tabs-wrap,.sheet-back,.history,#topBtn")) {
     locStart = null; return;
   }
-  locStart = {x: x, y: y, side: x < window.innerWidth / 2 ? "right" : "left"};
+  locStart = {x: x, y: y, side: locSideFor(x)};
+  /* quick side switch: flip the rail the moment the new finger lands,
+     don't wait for it to fade out first */
+  if (locVisible) showLocator(locStart.side);
 }
 function locGestureMove(x, y){
   if (!locStart) return;
-  if (Math.abs(y - locStart.y) > 16 && Math.abs(y - locStart.y) > Math.abs(x - locStart.x)) {
+  locStart.side = locSideFor(x);           /* follow the finger across halves */
+  if (Math.abs(y - locStart.y) > 8 && Math.abs(y - locStart.y) > Math.abs(x - locStart.x)) {
     locTouching = true;
     showLocator(locStart.side);            /* opposite edge from the finger */
   } else if (locVisible) {
-    paintLocator();
+    showLocator(locStart.side);
   }
 }
 function locGestureEnd(){
