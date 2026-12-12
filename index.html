@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Cache-Control" content="no-cache">
-<!-- dyfav-glass v14 tap-to-douyin -->
+<!-- dyfav-glass v15 douyin-universal-link -->
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -642,6 +642,14 @@ var catGrid = document.getElementById("catGrid");
 
   function coverSrc(it){var c=it[5]||"";return /^https?:\/\//.test(c)?c:("assets/covers/"+c);}
 function esc(s){return String(s||"").replace(/[&<>\"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+/* 跳抖音用 www.douyin.com 通用链接直接唤起 App；iesdouyin 分享页会先弹
+   「在抖音中打开此页」确认。图文（封面 biz_tag=aweme_images）走 /note/。 */
+function douyinUrl(it){
+  var m = String(it[4] || "").match(/(\d{10,})/);
+  if (!m) return it[4] || "#";
+  var isNote = /\/note\//.test(it[4]) || String(it[5] || "").indexOf("aweme_images") >= 0;
+  return "https://www.douyin.com/" + (isNote ? "note" : "video") + "/" + m[1];
+}
 function fmtMonth(ym){ return ym.slice(0,4) + "年" + parseInt(ym.slice(5,7),10) + "月"; }
 
 /* ---------- tabs: 全部 + 常用 5 类 + 更多 ---------- */
@@ -733,7 +741,7 @@ var ICO_CAL = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" strok
 var ICO_SEARCH = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4-4"/></svg>';
 function cardHTML(it){
     var idx = it[7], seen = !!seenSet[idx];
-    return '<a class="card' + (seen ? " seen" : "") + '" data-idx="' + idx + '" href="' + esc(it[4]) + '" target="_blank" rel="noopener" aria-label="' + esc(it[1]) + (seen ? "（已看过）" : "") + '">'
+    return '<a class="card' + (seen ? " seen" : "") + '" data-idx="' + idx + '" href="' + esc(douyinUrl(it)) + '" target="_blank" rel="noopener" aria-label="' + esc(it[1]) + (seen ? "（已看过）" : "") + '">'
       + '<img src="' + esc(coverSrc(it)) + '" alt="' + esc(it[1]) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.classList.add(\'broken\')">'
       + (account === "all" ? '<span class="acct-badge" aria-hidden="true">' + (it[8] ? "二" : "一") + "</span>" : "")
       + '<span class="info"><span class="title">' + esc(it[1]) + '</span>'
@@ -1027,7 +1035,7 @@ function drawRandom(){
   document.getElementById("sheetImg").alt = it[1];
   document.getElementById("sheetTitle").textContent = it[1];
   document.getElementById("sheetBy").textContent = (it[2] ? it[2] + " · " : "") + it[3];
-  document.getElementById("sheetOpen").href = it[4];
+  document.getElementById("sheetOpen").href = douyinUrl(it);
   sheetBack.classList.add("open");
 }
 document.getElementById("randomBtn").addEventListener("click", drawRandom);
@@ -1552,7 +1560,7 @@ function openFeed(idx){
       + '<img class="cover" data-src="' + esc(coverSrc(it)) + '" alt="" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">'
       + '<div class="feed-gesture"></div><div class="shade"></div>'
       + '<div class="meta"><p class="t">' + esc(it[1]) + '</p><p class="a">' + esc(it[2]) + (it[3] ? " · " + esc(it[3]) : "") + '</p></div>'
-      + '<a class="feed-open-btn" href="' + esc(it[4]) + '" target="_blank" rel="noopener">在抖音打开</a>'
+      + '<a class="feed-open-btn" href="' + esc(douyinUrl(it)) + '" target="_blank" rel="noopener">在抖音打开</a>'
       + '</section>';
   }).join("");
   feedOpen = true;
