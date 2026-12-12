@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Cache-Control" content="no-cache">
-<!-- dyfav-glass v17 seen-cover-dim -->
+<!-- dyfav-glass v18 restore-position+random-dice+cover-preload -->
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -522,11 +522,8 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
         <span class="dot"></span>
       </button>
-      <button class="icon-btn" id="diceBtn" aria-label="时光机">
+      <button class="icon-btn" id="diceBtn" aria-label="随机播放">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="8.2" cy="8.2" r="1.35" fill="currentColor" stroke="none"/><circle cx="15.8" cy="8.2" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="8.2" cy="15.8" r="1.35" fill="currentColor" stroke="none"/><circle cx="15.8" cy="15.8" r="1.35" fill="currentColor" stroke="none"/></svg>
-      </button>
-      <button class="icon-btn" id="randomBtn" aria-label="随机">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4l10 10h4M3 17h4l2.5-2.5M13.5 9.5 17 6h4M18 14l3 3-3 3M18 3l3 3-3 3"/></svg>
       </button>
       <button class="icon-btn" id="densityBtn" aria-label="密度"></button>
       <button class="icon-btn" id="themeSwitch" aria-label="深色模式" aria-pressed="false"></button>
@@ -750,8 +747,22 @@ function cardHTML(it){
       + '<span class="by"><span class="author" data-author="' + esc(it[2]) + '">' + esc(it[2]) + '</span><span>' + esc(it[3]) + '</span></span></span>'
       + '</a>';
 }
+var preloadedCovers = {};
+function preloadCovers(list, from){
+  /* 预载接下来 12 张封面，滑到时直接命中缓存；只预载不渲染 */
+  list.slice(from, from + 12).forEach(function(it){
+    var src = coverSrc(it);
+    if (!src || preloadedCovers[src]) return;
+    preloadedCovers[src] = true;
+    var im = new Image();
+    im.referrerPolicy = "no-referrer";
+    im.decoding = "async";
+    im.src = src;
+  });
+}
 function render(){
   var list = filtered();
+  preloadCovers(list, state.shown);
   grid.innerHTML = list.slice(0, state.shown).map(cardHTML).join("");
   var bar = document.getElementById("authorBar");
   bar.hidden = !state.author;
@@ -771,6 +782,7 @@ function render(){
     document.getElementById("resetBtn").textContent = state.month ? "全部时间" : "重置";
   }
   document.getElementById("loadSentinel").hidden = list.length <= state.shown;
+  if (typeof queueSavePos === "function") queueSavePos();
 }
 /* infinite scroll: sentinel near viewport -> append next batch (no full re-render) */
 var loadSentinel = document.getElementById("loadSentinel");
@@ -784,6 +796,7 @@ function maybeLoadMore(){
   var next = list.slice(state.shown, state.shown + 48);
   state.shown += next.length;
   grid.insertAdjacentHTML("beforeend", next.map(cardHTML).join(""));
+  preloadCovers(list, state.shown);
   loadSentinel.hidden = list.length <= state.shown;
   requestAnimationFrame(function(){ loadingMore = false; maybeLoadMore(); });
 }
@@ -1037,7 +1050,11 @@ function drawRandom(){
   else sheetOpen.target = "_blank";
   sheetBack.classList.add("open");
 }
-document.getElementById("randomBtn").addEventListener("click", drawRandom);
+document.getElementById("diceBtn").addEventListener("click", function(){
+  var b = document.getElementById("diceBtn");
+  b.classList.remove("dice-roll"); void b.offsetWidth; b.classList.add("dice-roll");
+  drawRandom();
+});
 document.getElementById("sheetAgain").addEventListener("click", drawRandom);
 document.getElementById("sheetOpen").addEventListener("click", function(){ markSeen(sheetIdx); });
 document.getElementById("sheetClose").addEventListener("click", function(){ sheetBack.classList.remove("open"); });
@@ -1080,28 +1097,6 @@ function buildHeat(){
   });
 }
 
-/* ---------- 时光机: dice jumps to a random month ---------- */
-var diceBtn = document.getElementById("diceBtn"), diceTimer = null;
-diceBtn.addEventListener("click", function(){
-  var cur = parseInt(monthEl.value, 10), target = cur;
-  while (target === cur) target = 1 + Math.floor(Math.random() * MONTHS.length);
-  state.author = null; clearFiltersKeep(); selectCat(-1);
-  setDock(false);
-  if (!dock.classList.contains("tools-open")) toolsBtn.click();
-  diceBtn.classList.remove("dice-roll"); void diceBtn.offsetWidth; diceBtn.classList.add("dice-roll");
-  window.scrollTo({top: 0, behavior: "smooth"});
-  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduced) { monthEl.value = target; applyMonth(); return; }
-  var from = cur, steps = Math.min(16, Math.abs(target - from) + 6), step = 0;
-  clearInterval(diceTimer);
-  diceTimer = setInterval(function(){
-    step++;
-    var t = step / steps, eased = 1 - Math.pow(1 - t, 3);
-    monthEl.value = Math.round(from + (target - from) * eased);
-    paintMonth();
-    if (step >= steps) { clearInterval(diceTimer); monthEl.value = target; applyMonth(); }
-  }, 42);
-});
 
 /* ---------- 密度: large / small / list, pinch or button ---------- */
 var DENSITIES = ["large", "small", "list"], densityIdx = 0;
@@ -1611,8 +1606,83 @@ document.addEventListener("keydown", function(e){
   }
 });
 
-buildTabs(); buildHeat(); paintMonth(); render();
-requestAnimationFrame(function(){ moveLens(tabBtns[-1]); moveAcctLens(); });
+/* ---------- 记住上次位置: 账号/类目/搜索/年月/作者/已展开/滚动锚点 ---------- */
+var POS_KEY = "dyfav-glass-pos-v1", restoringPos = false, savePosTimer = null;
+function savePos(){
+  if (restoringPos) return;
+  try {
+    var anchor = null, cards = grid.querySelectorAll(".card");
+    for (var i = 0; i < cards.length; i++) {
+      var r = cards[i].getBoundingClientRect();
+      if (r.bottom > 0) { anchor = { idx: +cards[i].dataset.idx, off: Math.round(r.top) }; break; }
+    }
+    var snap = { account: account, scrollY: Math.round(window.scrollY), anchor: anchor, states: {} };
+    ["a1", "a2", "all"].forEach(function(k){
+      var st = states[k];
+      snap.states[k] = { cat: st.cat, q: st.q, month: st.month, author: st.author, shown: st.shown };
+    });
+    localStorage.setItem(POS_KEY, JSON.stringify(snap));
+  } catch (e) {}
+}
+function queueSavePos(){
+  clearTimeout(savePosTimer);
+  savePosTimer = setTimeout(savePos, 250);
+}
+window.addEventListener("scroll", queueSavePos, { passive: true });
+window.addEventListener("pagehide", savePos);
+document.addEventListener("visibilitychange", function(){ if (document.hidden) savePos(); });
+(function restorePos(){
+  var snap = null;
+  try { snap = JSON.parse(localStorage.getItem(POS_KEY) || "null"); } catch (e) {}
+  if (!snap || !ACCOUNTS[snap.account]) return;
+  restoringPos = true;
+  ["a1", "a2", "all"].forEach(function(k){
+    var sv = snap.states && snap.states[k];
+    if (!sv) return;
+    states[k] = { cat: (typeof sv.cat === "number" ? sv.cat : -1), q: sv.q || "",
+      month: sv.month || null, author: sv.author || null,
+      shown: Math.max(48, Math.min(2000, sv.shown || 48)) };
+  });
+  account = snap.account;
+  ITEMS = ACCOUNTS[account].pool;
+  CATS = ACCOUNTS[account].cats;
+  state = states[account];
+  searchHistory = histories[account];
+  qInput.value = state.q;
+  searchBox.classList.toggle("has-text", !!state.q);
+  computeMonths();
+  var mi = state.month ? MONTHS.indexOf(state.month) : -1;
+  if (state.month && mi < 0) state.month = null;
+  /* paintMonthRange/buildTabs/paintMonth 在下方初始化时统一跑，这里先记下待恢复信息 */
+  window.__dyfavRestore = { snap: snap, monthIdx: mi };
+})();
+
+buildTabs(); buildHeat(); paintMonthRange();
+if (window.__dyfavRestore) {
+  var __r = window.__dyfavRestore;
+  monthEl.value = __r.monthIdx + 1;
+  var __shown = state.shown;
+  selectCat(state.cat);
+  state.shown = __shown;
+}
+paintMonth(); render();
+if (window.__dyfavRestore) {
+  var __snap = window.__dyfavRestore.snap;
+  requestAnimationFrame(function(){
+    var done = false;
+    if (__snap.anchor) {
+      var card = grid.querySelector('.card[data-idx="' + __snap.anchor.idx + '"]');
+      if (card) {
+        window.scrollTo(0, window.scrollY + card.getBoundingClientRect().top - (__snap.anchor.off || 0));
+        done = true;
+      }
+    }
+    if (!done && __snap.scrollY) window.scrollTo(0, __snap.scrollY);
+    restoringPos = false;
+    delete window.__dyfavRestore;
+  });
+} else restoringPos = false;
+requestAnimationFrame(function(){ if (lensBtn) moveLens(lensBtn); moveAcctLens(); });
 window.addEventListener("resize", function(){
   if (lensBtn) moveLens(lensBtn);
   moveAcctLens();

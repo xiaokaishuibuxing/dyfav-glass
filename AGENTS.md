@@ -23,7 +23,7 @@
 
 ## 已有功能（改动不要弄坏）
 
-双账号切换（含合并视图）、类目精简 +「更多」面板、逐月精确过滤 + 月份热力条、时光机骰子（随机跳年月）、长按预览、作者墙、双指捏合换密度、手指滑动边框高亮跟随、左右滑动对侧定位条、搜索历史、看过标记、回顶部、深色模式、点卡片直接跳抖音（`m.douyin.com/share/video|note/{id}` 通用链接唤起 App：该域名 applinks 含 `/share/video*`、`/share/note*`；不要用 `www.douyin.com/video/{id}`，不在 applinks 内且 302 到分享页后会弹「在抖音中打开此页」确认，iesdouyin 分享页同理；图文凭封面 `aweme_images` 区分走 `/share/note/`；移动端链接不加 `target=_blank`）、无限滚动自动加载。
+双账号切换（含合并视图）、类目精简 +「更多」面板、逐月精确过滤 + 月份热力条、骰子随机播放（随机抽一条大卡，可再抽/点进抖音）、长按预览、作者墙、双指捏合换密度、手指滑动边框高亮跟随、左右滑动对侧定位条、搜索历史、看过标记、回顶部、深色模式、点卡片直接跳抖音（`m.douyin.com/share/video|note/{id}` 通用链接唤起 App：该域名 applinks 含 `/share/video*`、`/share/note*`；不要用 `www.douyin.com/video/{id}`，不在 applinks 内且 302 到分享页后会弹「在抖音中打开此页」确认，iesdouyin 分享页同理；图文凭封面 `aweme_images` 区分走 `/share/note/`；移动端链接不加 `target=_blank`）、无限滚动自动加载。
 
 新功能优先做「让旧收藏被重新看见」的小创意，不增加界面复杂度；每个决定同时提升 UX、DX、AX，且不弄坏现有功能。
 
