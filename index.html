@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Cache-Control" content="no-cache">
-<!-- dyfav-glass v12 feed-autoplay -->
+<!-- dyfav-glass v13 native-video -->
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -415,6 +415,7 @@
   /* Douyin player canvas is fixed 324x672; scale it to cover the whole screen */
   .feed-slide iframe{position:absolute;left:50%;top:50%;width:324px;height:672px;border:0;background:#000;
     transform:translate(-50%,-50%) scale(var(--feed-scale,1.3));transform-origin:center}
+  .feed-slide video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
   /* transparent gesture layer above iframe: iframe would otherwise eat all touches */
   .feed-gesture{position:absolute;inset:0;z-index:2;touch-action:none;-webkit-tap-highlight-color:transparent}
   .feed-slide .shade,.feed-slide .meta{z-index:2}
@@ -590,17 +591,18 @@ document.querySelectorAll(".acct-btn .n").forEach(function(el, i){
   el.textContent = [ITEMS.length, ITEMS2.length, ITEMS.length + ITEMS2.length][i].toLocaleString("en-US");
 });
 var CATS_ALL = CATS1.map(function(c, i){ return [c[0], c[1] + CATS2[i][1]]; });
-/* 每条收藏带稳定 id（it[6]）与所属账号（it[7]：0 账号一 / 1 账号二），
+/* it[6] = 视频 uri（数据第7字段，可空：有 uri 原生播放，无 uri 回退嵌入播放器）。
+   每条收藏带稳定 id（it[7]）与所属账号（it[8]：0 账号一 / 1 账号二），
    看过标记、长按预览、定位条在切换账号后都不会串。 */
 /* 数据文件顺序 = 抖音收藏列表顺序（最近收藏在前），页面不按视频发布时间重排。
-   it[8] = 该账号内的收藏位置序号；合并视图按位置序号交错（两账号无共同收藏时间戳，
+   it[9] = 该账号内的收藏位置序号；合并视图按位置序号交错（两账号无共同收藏时间戳，
    位置 0 都是各自最新收藏），不按 it[3] 视频发布日期排序。年月过滤仍按 it[3]。 */
-ITEMS.forEach(function(it, i){ it[6] = i; it[7] = 0; it[8] = i; });
-ITEMS2.forEach(function(it, i){ it[6] = ITEMS.length + i; it[7] = 1; it[8] = i; });
+ITEMS.forEach(function(it, i){ it[7] = i; it[8] = 0; it[9] = i; });
+ITEMS2.forEach(function(it, i){ it[7] = ITEMS.length + i; it[8] = 1; it[9] = i; });
 var POOL1 = ITEMS, POOL2 = ITEMS2;
 var ALL_ITEMS = POOL1.concat(POOL2);
 var POOL_ALL = ALL_ITEMS.slice().sort(function(a, b){
-  return (a[8] - b[8]) || (a[7] - b[7]);
+  return (a[9] - b[9]) || (a[8] - b[8]);
 });
 var ACCOUNTS = {
   a1:  { cats: CATS1,    pool: POOL1 },
@@ -730,10 +732,10 @@ function filtered(){
 var ICO_CAL = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
 var ICO_SEARCH = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4-4"/></svg>';
 function cardHTML(it){
-    var idx = it[6], seen = !!seenSet[idx];
+    var idx = it[7], seen = !!seenSet[idx];
     return '<a class="card' + (seen ? " seen" : "") + '" data-idx="' + idx + '" href="' + esc(it[4]) + '" target="_blank" rel="noopener" aria-label="' + esc(it[1]) + (seen ? "（已看过）" : "") + '">'
       + '<img src="' + esc(coverSrc(it)) + '" alt="' + esc(it[1]) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.classList.add(\'broken\')">'
-      + (account === "all" ? '<span class="acct-badge" aria-hidden="true">' + (it[7] ? "二" : "一") + "</span>" : "")
+      + (account === "all" ? '<span class="acct-badge" aria-hidden="true">' + (it[8] ? "二" : "一") + "</span>" : "")
       + '<span class="info"><span class="title">' + esc(it[1]) + '</span>'
       + '<span class="by"><span class="author" data-author="' + esc(it[2]) + '">' + esc(it[2]) + '</span><span>' + esc(it[3]) + '</span></span></span>'
       + (seen ? '<span class="seen-dot" aria-hidden="true"></span>' : "")
@@ -1020,7 +1022,7 @@ function markSeen(idx){
 function drawRandom(){
   var pool = filtered().length ? filtered() : ITEMS;
   var it = pool[Math.floor(Math.random() * pool.length)];
-  sheetIdx = it[6];
+  sheetIdx = it[7];
   var si=document.getElementById("sheetImg");si.classList.remove("broken");si.src = coverSrc(it);
   document.getElementById("sheetImg").alt = it[1];
   document.getElementById("sheetTitle").textContent = it[1];
@@ -1386,6 +1388,39 @@ function makeFeedIframe(vid, title, autoplay){
   f.src = feedSrc(vid, autoplay);
   return f;
 }
+function feedVideoSrc(uri){
+  return "https://aweme.snssdk.com/aweme/v1/play/?video_id=" + uri + "&ratio=720p&line=0";
+}
+function makeFeedVideo(slide){
+  var v = document.createElement("video");
+  v.setAttribute("playsinline", "");
+  v.setAttribute("webkit-playsinline", "");
+  v.setAttribute("referrerpolicy", "no-referrer");  /* CDN 403s with a Referer */
+  v.loop = true;
+  v.preload = "auto";
+  var cover = slide.querySelector(".cover");
+  if (cover && (cover.src || cover.dataset.src)) v.poster = cover.src || cover.dataset.src;
+  v.src = feedVideoSrc(slide.dataset.uri);
+  /* native stream dead (uri revoked etc.): fall back to the embed player */
+  v.addEventListener("error", function(){
+    var cur = feedEl.children[feedCur] === slide;
+    v.remove();
+    delete slide.dataset.uri;
+    feedIframe(slide, cur);
+  }, true);
+  return v;
+}
+function feedVideo(slide, autoplay){
+  var v = slide.querySelector("video");
+  if (!v) {
+    v = makeFeedVideo(slide);
+    slide.insertBefore(v, slide.querySelector(".shade"));
+  }
+  if (autoplay) {
+    var p = v.play();              /* inside the tap/swipe gesture: autoplays */
+    if (p && p.catch) p.catch(function(){});
+  } else if (!v.paused) v.pause();
+}
 function feedIframe(slide, autoplay){
   var vid = slide.dataset.vid; if (!vid) return;
   var f = slide.querySelector("iframe");
@@ -1396,7 +1431,13 @@ function feedIframe(slide, autoplay){
   slide.insertBefore(makeFeedIframe(vid, slide.dataset.title, autoplay),
                      slide.querySelector(".shade"));
 }
+function feedPlayer(slide, autoplay){
+  if (slide.dataset.uri) feedVideo(slide, autoplay);
+  else feedIframe(slide, autoplay);
+}
 function feedUnload(slide){
+  var v = slide.querySelector("video");
+  if (v) { v.pause(); v.removeAttribute("src"); v.load(); v.remove(); }
   var f = slide.querySelector("iframe");
   if (f) f.remove();               /* leaving a screen stops its playback */
 }
@@ -1411,11 +1452,11 @@ function feedActivate(i){
     if (Math.abs(j - i) <= 1) {
       var img = slides[j].querySelector(".cover");
       if (img && img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; }
-      feedIframe(slides[j], j === i);   /* only current autoplays; neighbours preload */
-    } else if (slides[j].querySelector("iframe")) feedUnload(slides[j]);
+      feedPlayer(slides[j], j === i);   /* only current autoplays; neighbours preload */
+    } else if (slides[j].querySelector("iframe,video")) feedUnload(slides[j]);
   }
   feedCount.textContent = (i + 1) + " / " + feedList.length;
-  if (feedList[i]) markSeen(feedList[i][6]);
+  if (feedList[i]) markSeen(feedList[i][7]);
 }
 function feedFit(){
   var s = Math.max(window.innerWidth / 324, window.innerHeight / 672);
@@ -1459,6 +1500,13 @@ function feedTouchEnd(e){
        gesture (iOS only honours autoplay chained to a real tap); later
        taps just toggle our controls */
     var slide = feedEl.children[feedCur];
+    var vidEl = slide && slide.querySelector("video");
+    if (vidEl) {
+      if (vidEl.paused) { var p = vidEl.play(); if (p && p.catch) p.catch(function(){}); }
+      else vidEl.pause();
+      feedEl.classList.remove("dragging");
+      return;
+    }
     if (slide && !slide.dataset.kicked) {
       slide.dataset.kicked = "1";
       var f = slide.querySelector("iframe");
@@ -1493,13 +1541,14 @@ window.addEventListener("resize", function(){
 function openFeed(idx){
   feedList = filtered();
   var start = 0;
-  for (var i = 0; i < feedList.length; i++) if (feedList[i][6] === idx) { start = i; break; }
+  for (var i = 0; i < feedList.length; i++) if (feedList[i][7] === idx) { start = i; break; }
   if (!feedList.length) return;
   /* create + start loading the tapped video's player synchronously inside
      the click gesture, before building 1000+ slides delays it */
-  var firstFrame = makeFeedIframe(vidOf(feedList[start]), feedList[start][1], 1);
+  var firstFrame = feedList[start][6] ? null
+    : makeFeedIframe(vidOf(feedList[start]), feedList[start][1], 1);
   feedEl.innerHTML = feedList.map(function(it){
-    return '<section class="feed-slide" data-vid="' + vidOf(it) + '" data-title="' + esc(it[1]) + '">'
+    return '<section class="feed-slide" data-vid="' + vidOf(it) + '" data-uri="' + esc(it[6] || "") + '" data-title="' + esc(it[1]) + '">'
       + '<img class="cover" data-src="' + esc(coverSrc(it)) + '" alt="" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">'
       + '<div class="feed-gesture"></div><div class="shade"></div>'
       + '<div class="meta"><p class="t">' + esc(it[1]) + '</p><p class="a">' + esc(it[2]) + (it[3] ? " · " + esc(it[3]) : "") + '</p></div>'
@@ -1514,7 +1563,7 @@ function openFeed(idx){
   feedFit();
   feedEl.scrollTop = start * feedEl.clientHeight;
   var startSlide = feedEl.children[start];
-  if (startSlide) startSlide.insertBefore(firstFrame, startSlide.querySelector(".shade"));
+  if (startSlide && firstFrame) startSlide.insertBefore(firstFrame, startSlide.querySelector(".shade"));
   feedCur = start;
   feedActivate(start);
   if (feedObserver) feedObserver.disconnect();
@@ -1542,7 +1591,7 @@ function closeFeed(){
   /* land back on the card we stopped at, expanding the grid if we swiped past it */
   var pos = filtered().indexOf(it);
   if (pos >= state.shown) { state.shown = Math.ceil((pos + 1) / 48) * 48; render(); }
-  var card = grid.querySelector('.card[data-idx="' + it[6] + '"]');
+  var card = grid.querySelector('.card[data-idx="' + it[7] + '"]');
   if (card) card.scrollIntoView({ block: "center" });
 }
 document.getElementById("feedClose").addEventListener("click", closeFeed);
