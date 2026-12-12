@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Cache-Control" content="no-cache">
-<!-- dyfav-glass v20 longpress-preview-border-fix -->
+<!-- dyfav-glass v21 longpress-preview-no-border -->
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -166,11 +166,14 @@
     -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
     opacity:0;visibility:hidden;transition:opacity .22s ease,visibility 0s .22s}
   .preview.show{opacity:1;visibility:visible;transition:opacity .22s ease}
-  .preview-card{background:linear-gradient(160deg,#e8e8ed,#d2d2d7 55%,#a1a1a6);position:relative;width:min(400px,86vw);aspect-ratio:3/4;max-height:76vh;border-radius:26px;
-    overflow:hidden;border:1px solid var(--glass-line);box-shadow:var(--shadow);color:#ffffff;
+  .preview-card{background:#1d1d1f;position:relative;width:min(400px,86vw);aspect-ratio:3/4;max-height:76vh;border-radius:26px;
+    overflow:hidden;border:none;outline:none;box-shadow:0 24px 64px rgba(0,0,0,.38),0 4px 16px rgba(0,0,0,.22);color:#ffffff;
     transform:scale(.9) translateY(14px);transition:transform .45s var(--spring)}
   .preview.show .preview-card{transform:none}
-  .preview-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  /* while previewing, small cards show no border/ring/highlight at all */
+  body.previewing .card,body.previewing .card.touching,body.previewing .card:hover{
+    border-color:transparent;box-shadow:none;outline:none;transform:none}
+  .preview-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border:none;outline:none}
   .preview-card .info{position:absolute;left:0;right:0;bottom:0;padding:70px 20px 18px;
     background:linear-gradient(180deg,transparent,rgba(46,29,18,.68) 52%,rgba(46,29,18,.92))}
   .preview-card .title{font-family:var(--serif);font-size:19px;font-weight:600;letter-spacing:-.01em;line-height:1.5;word-break:break-word}
@@ -1150,10 +1153,12 @@ function showPreview(card){
   clearTimeout(litTimer);                     /* drop the small card's blue ring at once, */
   if (litCard) litCard.classList.remove("touching");  /* so it can't show through the preview */
   litCard = null;
+  document.body.classList.add("previewing");
   preview.classList.add("show");
 }
 function endPress(){
   clearTimeout(pressTimer); pressTimer = null; pressCard = null;
+  document.body.classList.remove("previewing");
   preview.classList.remove("show");
 }
 document.addEventListener("touchstart", function(e){
@@ -1191,7 +1196,7 @@ document.addEventListener("touchmove", function(e){
   if (Math.hypot(t.clientX - touchStart.x, t.clientY - touchStart.y) > 12) {
     if (!movedFar) { movedFar = true; suppressClick = true; }
     clearTimeout(pressTimer);                 /* sliding = highlight, not long-press */
-    if (!longPressed) preview.classList.remove("show");
+    if (!longPressed) { document.body.classList.remove("previewing"); preview.classList.remove("show"); }
   }
   if (!longPressed) lightAt(t.clientX, t.clientY);  /* border follows the finger, but not under the preview */
 }, {passive: false});
