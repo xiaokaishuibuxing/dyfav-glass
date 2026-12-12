@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Cache-Control" content="no-cache">
-<!-- dyfav-glass v9 cat-panel-hide-chrome -->
+<!-- dyfav-glass v10 vertical-feed-player -->
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -400,6 +400,44 @@
   @media(prefers-reduced-motion:reduce){
     *{transition:none!important;animation:none!important} html{scroll-behavior:auto}
   }
+
+  /* ---------- vertical feed player: swipe up/down in favorites order ---------- */
+  .feed{position:fixed;inset:0;z-index:80;background:#000;display:none;overflow-y:auto;
+    scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none}
+  .feed::-webkit-scrollbar{display:none}
+  .feed.open{display:block}
+  body.feed-open{overflow:hidden}
+  .feed-slide{position:relative;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#000}
+  .feed-slide .cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92}
+  .feed-slide iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+  .feed-slide .shade{position:absolute;left:0;right:0;bottom:0;height:38%;pointer-events:none;
+    background:linear-gradient(to top,rgba(0,0,0,.72),transparent)}
+  .feed-slide .meta{position:absolute;left:18px;right:118px;bottom:calc(26px + env(safe-area-inset-bottom,0px));
+    color:#fff;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+  .feed-slide .meta .t{font-size:16px;font-weight:650;line-height:1.5;display:-webkit-box;
+    -webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+  .feed-slide .meta .a{margin-top:6px;font-size:13.5px;color:rgba(255,255,255,.82)}
+  .feed-open-btn{position:absolute;right:16px;bottom:calc(26px + env(safe-area-inset-bottom,0px));z-index:3;
+    height:40px;padding:0 16px;border-radius:999px;display:inline-flex;align-items:center;
+    color:#fff;text-decoration:none;font-size:13.5px;font-weight:650;
+    background:rgba(255,255,255,.20);border:1px solid rgba(255,255,255,.42);
+    -webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 18px rgba(0,0,0,.28);
+    transition:transform .45s var(--spring-pop)}
+  .feed-open-btn:active{transform:scale(1.12)}
+  .feed-close{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:16px;z-index:82;
+    width:44px;height:44px;border-radius:50%;cursor:pointer;color:#fff;display:none;
+    align-items:center;justify-content:center;
+    background:rgba(255,255,255,.20);border:1px solid rgba(255,255,255,.42);
+    -webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 18px rgba(0,0,0,.28);
+    transition:transform .45s var(--spring-pop)}
+  .feed-close:active{transform:scale(1.14)}
+  body.feed-open .feed-close{display:flex}
+  .feed-count{position:fixed;top:calc(22px + env(safe-area-inset-top,0px));right:18px;z-index:82;
+    color:rgba(255,255,255,.92);font-size:13px;font-weight:650;display:none;
+    text-shadow:0 1px 8px rgba(0,0,0,.55);font-variant-numeric:tabular-nums}
+  body.feed-open .feed-count{display:block}
 </style>
 </head>
 <body>
@@ -441,7 +479,7 @@
     <p class="ym" id="emptyTitle"></p>
     <button class="pill-btn" id="resetBtn">重置</button>
   </div>
-  <div class="more"><button class="pill-btn" id="moreBtn" hidden>更多</button></div>
+  <div id="loadSentinel" aria-hidden="true" style="height:1px"></div>
 </div>
 
 <div class="dock glass" id="dock">
@@ -522,6 +560,12 @@
     </div>
   </div>
 </div>
+
+<div class="feed" id="feed" role="dialog" aria-modal="true" aria-label="上下翻动播放"></div>
+<button class="feed-close" id="feedClose" aria-label="关闭">
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
+</button>
+<div class="feed-count" id="feedCount"></div>
 
 <script>
 /* 正式版：全量数据拆到 data/*.json，fetch 加载（GitHub Pages 相对路径） */
@@ -674,9 +718,7 @@ function filtered(){
 }
 var ICO_CAL = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
 var ICO_SEARCH = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4-4"/></svg>';
-function render(){
-  var list = filtered();
-  grid.innerHTML = list.slice(0, state.shown).map(function(it){
+function cardHTML(it){
     var idx = it[6], seen = !!seenSet[idx];
     return '<a class="card' + (seen ? " seen" : "") + '" data-idx="' + idx + '" href="' + esc(it[4]) + '" target="_blank" rel="noopener" aria-label="' + esc(it[1]) + (seen ? "（已看过）" : "") + '">'
       + '<img src="' + esc(coverSrc(it)) + '" alt="' + esc(it[1]) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.classList.add(\'broken\')">'
@@ -685,7 +727,10 @@ function render(){
       + '<span class="by"><span class="author" data-author="' + esc(it[2]) + '">' + esc(it[2]) + '</span><span>' + esc(it[3]) + '</span></span></span>'
       + (seen ? '<span class="seen-dot" aria-hidden="true"></span>' : "")
       + '</a>';
-  }).join("");
+}
+function render(){
+  var list = filtered();
+  grid.innerHTML = list.slice(0, state.shown).map(cardHTML).join("");
   var bar = document.getElementById("authorBar");
   bar.hidden = !state.author;
   if (state.author) {
@@ -703,11 +748,26 @@ function render(){
       : state.cat >= 0 ? CATS[state.cat][0] : "全部";
     document.getElementById("resetBtn").textContent = state.month ? "全部时间" : "重置";
   }
-  document.getElementById("moreBtn").hidden = list.length <= state.shown;
+  document.getElementById("loadSentinel").hidden = list.length <= state.shown;
 }
-document.getElementById("moreBtn").addEventListener("click", function(){
-  state.shown += 48; render();
-});
+/* infinite scroll: sentinel near viewport -> append next batch (no full re-render) */
+var loadSentinel = document.getElementById("loadSentinel");
+var loadingMore = false;
+function maybeLoadMore(){
+  if (loadingMore || feedOpen) return;
+  var list = filtered();
+  if (list.length <= state.shown) { loadSentinel.hidden = true; return; }
+  if (loadSentinel.getBoundingClientRect().top > window.innerHeight + 900) return;
+  loadingMore = true;
+  var next = list.slice(state.shown, state.shown + 48);
+  state.shown += next.length;
+  grid.insertAdjacentHTML("beforeend", next.map(cardHTML).join(""));
+  loadSentinel.hidden = list.length <= state.shown;
+  requestAnimationFrame(function(){ loadingMore = false; maybeLoadMore(); });
+}
+new IntersectionObserver(function(entries){
+  if (entries.some(function(en){ return en.isIntersecting; })) maybeLoadMore();
+}, { rootMargin: "900px 0px" }).observe(loadSentinel);
 
 /* ---------- dock: 上滑收缩 / 下滑展开 (X-like) ---------- */
 var dock = document.getElementById("dock");
@@ -963,7 +1023,7 @@ document.getElementById("sheetOpen").addEventListener("click", function(){ markS
 document.getElementById("sheetClose").addEventListener("click", function(){ sheetBack.classList.remove("open"); });
 sheetBack.addEventListener("click", function(e){ if (e.target === sheetBack) sheetBack.classList.remove("open"); });
 document.addEventListener("keydown", function(e){
-  if (e.key === "Escape"){ sheetBack.classList.remove("open"); setPanel(false); }
+  if (e.key === "Escape"){ sheetBack.classList.remove("open"); setPanel(false); if (feedOpen) closeFeed(); }
 });
 
 /* ---------- 作者墙: tap author name, see only theirs ---------- */
@@ -1141,8 +1201,10 @@ document.addEventListener("contextmenu", function(e){
 document.addEventListener("click", function(e){
   var card = e.target.closest ? e.target.closest(".card[data-idx]") : null;
   if (!card || e.target.closest(".author[data-author]")) return;
+  e.preventDefault();
   markSeen(parseInt(card.dataset.idx, 10));
   if (state.q.trim()) recordHistory(state.q);
+  openFeed(parseInt(card.dataset.idx, 10));
 });
 
 /* ---------- 侧边定位标识: finger left -> rail right, finger right -> rail left.
@@ -1291,6 +1353,95 @@ function switchAccount(name){
 }
 acctBtns.forEach(function(b){
   b.addEventListener("click", function(){ switchAccount(b.dataset.acct); });
+});
+
+
+/* ---------- vertical feed: tap a card, swipe up/down in favorites order ---------- */
+var feedEl = document.getElementById("feed");
+var feedCount = document.getElementById("feedCount");
+var feedOpen = false, feedList = [], feedCur = 0, feedObserver = null;
+function vidOf(it){ var m = String(it[4] || "").match(/(\d{10,})/); return m ? m[1] : ""; }
+function feedIframe(slide, autoplay){
+  var vid = slide.dataset.vid; if (!vid) return;
+  var f = slide.querySelector("iframe");
+  var src = "https://open.douyin.com/player/video?vid=" + vid + "&autoplay=" + (autoplay ? 1 : 0);
+  if (f) { if (f.src !== src) f.src = src; return; }
+  f = document.createElement("iframe");
+  f.src = src; f.title = slide.dataset.title || "";
+  f.setAttribute("allow", "autoplay; fullscreen; encrypted-media; picture-in-picture");
+  f.setAttribute("allowfullscreen", "");
+  f.setAttribute("referrerpolicy", "no-referrer-when-downgrade");
+  slide.insertBefore(f, slide.querySelector(".shade"));
+}
+function feedUnload(slide){
+  var f = slide.querySelector("iframe");
+  if (f) f.remove();               /* leaving a screen stops its playback */
+}
+function feedActivate(i){
+  feedCur = i;
+  var slides = feedEl.children;
+  for (var j = 0; j < slides.length; j++) {
+    if (Math.abs(j - i) <= 1) {
+      var img = slides[j].querySelector(".cover");
+      if (img && img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; }
+      feedIframe(slides[j], j === i);   /* only current autoplays; neighbours preload */
+    } else if (slides[j].querySelector("iframe")) feedUnload(slides[j]);
+  }
+  feedCount.textContent = (i + 1) + " / " + feedList.length;
+  if (feedList[i]) markSeen(feedList[i][6]);
+}
+function openFeed(idx){
+  feedList = filtered();
+  var start = 0;
+  for (var i = 0; i < feedList.length; i++) if (feedList[i][6] === idx) { start = i; break; }
+  if (!feedList.length) return;
+  feedEl.innerHTML = feedList.map(function(it){
+    return '<section class="feed-slide" data-vid="' + vidOf(it) + '" data-title="' + esc(it[1]) + '">'
+      + '<img class="cover" data-src="' + esc(coverSrc(it)) + '" alt="" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">'
+      + '<div class="shade"></div>'
+      + '<div class="meta"><p class="t">' + esc(it[1]) + '</p><p class="a">' + esc(it[2]) + (it[3] ? " · " + esc(it[3]) : "") + '</p></div>'
+      + '<a class="feed-open-btn" href="' + esc(it[4]) + '" target="_blank" rel="noopener">在抖音打开</a>'
+      + '</section>';
+  }).join("");
+  feedOpen = true;
+  document.body.classList.add("feed-open");
+  feedEl.classList.add("open");
+  feedEl.scrollTop = start * feedEl.clientHeight;
+  feedActivate(start);
+  if (feedObserver) feedObserver.disconnect();
+  feedObserver = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting && en.intersectionRatio >= 0.6) {
+        var i = Array.prototype.indexOf.call(feedEl.children, en.target);
+        if (i >= 0 && i !== feedCur) feedActivate(i);
+      }
+    });
+  }, { root: feedEl, threshold: [0.6] });
+  Array.prototype.forEach.call(feedEl.children, function(sl){ feedObserver.observe(sl); });
+}
+function closeFeed(){
+  if (!feedOpen) return;
+  var it = feedList[feedCur];
+  feedOpen = false;
+  if (feedObserver) { feedObserver.disconnect(); feedObserver = null; }
+  feedEl.classList.remove("open");
+  document.body.classList.remove("feed-open");
+  feedEl.innerHTML = "";           /* unloads every player */
+  if (!it) return;
+  /* land back on the card we stopped at, expanding the grid if we swiped past it */
+  var pos = filtered().indexOf(it);
+  if (pos >= state.shown) { state.shown = Math.ceil((pos + 1) / 48) * 48; render(); }
+  var card = grid.querySelector('.card[data-idx="' + it[6] + '"]');
+  if (card) card.scrollIntoView({ block: "center" });
+}
+document.getElementById("feedClose").addEventListener("click", closeFeed);
+document.addEventListener("keydown", function(e){
+  if (!feedOpen) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    var next = Math.max(0, Math.min(feedList.length - 1, feedCur + (e.key === "ArrowDown" ? 1 : -1)));
+    feedEl.scrollTo({ top: next * feedEl.clientHeight, behavior: "smooth" });
+  }
 });
 
 buildTabs(); buildHeat(); paintMonth(); render();
