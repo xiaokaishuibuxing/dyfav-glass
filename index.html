@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Cache-Control" content="no-cache">
-<!-- dyfav-glass v11 feed-gesture-fullscreen -->
+<!-- dyfav-glass v12 feed-autoplay -->
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -1372,26 +1372,42 @@ var feedEl = document.getElementById("feed");
 var feedCount = document.getElementById("feedCount");
 var feedOpen = false, feedList = [], feedCur = 0, feedObserver = null;
 function vidOf(it){ var m = String(it[4] || "").match(/(\d{10,})/); return m ? m[1] : ""; }
+function feedSrc(vid, autoplay){
+  return "https://open.douyin.com/player/video?vid=" + vid + "&autoplay=" + (autoplay ? 1 : 0);
+}
+function makeFeedIframe(vid, title, autoplay){
+  var f = document.createElement("iframe");
+  /* allow must be set before src so the autoplay permission is in place
+     when the player document starts loading */
+  f.setAttribute("allow", "autoplay; encrypted-media; fullscreen; picture-in-picture");
+  f.setAttribute("allowfullscreen", "");
+  f.setAttribute("referrerpolicy", "unsafe-url");
+  f.title = title || "";
+  f.src = feedSrc(vid, autoplay);
+  return f;
+}
 function feedIframe(slide, autoplay){
   var vid = slide.dataset.vid; if (!vid) return;
   var f = slide.querySelector("iframe");
-  var src = "https://open.douyin.com/player/video?vid=" + vid + "&autoplay=" + (autoplay ? 1 : 0);
+  var src = feedSrc(vid, autoplay);
+  /* switching to a preloaded neighbour: flipping src to autoplay=1 inside
+     the swipe's touchend keeps us inside the user-gesture window */
   if (f) { if (f.src !== src) f.src = src; return; }
-  f = document.createElement("iframe");
-  f.src = src; f.title = slide.dataset.title || "";
-  f.setAttribute("allow", "autoplay; fullscreen; encrypted-media; picture-in-picture");
-  f.setAttribute("allowfullscreen", "");
-  f.setAttribute("referrerpolicy", "no-referrer-when-downgrade");
-  slide.insertBefore(f, slide.querySelector(".shade"));
+  slide.insertBefore(makeFeedIframe(vid, slide.dataset.title, autoplay),
+                     slide.querySelector(".shade"));
 }
 function feedUnload(slide){
   var f = slide.querySelector("iframe");
   if (f) f.remove();               /* leaving a screen stops its playback */
 }
 function feedActivate(i){
+  var prev = feedCur;
   feedCur = i;
   var slides = feedEl.children;
-  for (var j = 0; j < slides.length; j++) {
+  /* only touch the window around old/new index: scanning all 1000+ slides
+     on every swipe delays the src flip out of the gesture window */
+  var lo = Math.max(0, Math.min(prev, i) - 2), hi = Math.min(slides.length - 1, Math.max(prev, i) + 2);
+  for (var j = lo; j <= hi; j++) {
     if (Math.abs(j - i) <= 1) {
       var img = slides[j].querySelector(".cover");
       if (img && img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; }
@@ -1439,7 +1455,17 @@ function feedTouchEnd(e){
   var dt = Math.max(1, Date.now() - feedTouch.time), start = feedTouch;
   feedTouch = null;
   if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && dt < 300) {
-    /* tap: toggle our controls (player has no pause API to forward to) */
+    /* first tap on a slide: reload its player with autoplay=1 inside this
+       gesture (iOS only honours autoplay chained to a real tap); later
+       taps just toggle our controls */
+    var slide = feedEl.children[feedCur];
+    if (slide && !slide.dataset.kicked) {
+      slide.dataset.kicked = "1";
+      var f = slide.querySelector("iframe");
+      if (f) f.src = feedSrc(slide.dataset.vid, 1);
+      feedEl.classList.remove("dragging");
+      return;
+    }
     feedEl.classList.toggle("controls-hidden");
     document.body.classList.toggle("controls-hidden", feedEl.classList.contains("controls-hidden"));
     feedEl.classList.remove("dragging");
@@ -1469,6 +1495,9 @@ function openFeed(idx){
   var start = 0;
   for (var i = 0; i < feedList.length; i++) if (feedList[i][6] === idx) { start = i; break; }
   if (!feedList.length) return;
+  /* create + start loading the tapped video's player synchronously inside
+     the click gesture, before building 1000+ slides delays it */
+  var firstFrame = makeFeedIframe(vidOf(feedList[start]), feedList[start][1], 1);
   feedEl.innerHTML = feedList.map(function(it){
     return '<section class="feed-slide" data-vid="' + vidOf(it) + '" data-title="' + esc(it[1]) + '">'
       + '<img class="cover" data-src="' + esc(coverSrc(it)) + '" alt="" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">'
@@ -1484,6 +1513,9 @@ function openFeed(idx){
   feedEl.classList.add("open");
   feedFit();
   feedEl.scrollTop = start * feedEl.clientHeight;
+  var startSlide = feedEl.children[start];
+  if (startSlide) startSlide.insertBefore(firstFrame, startSlide.querySelector(".shade"));
+  feedCur = start;
   feedActivate(start);
   if (feedObserver) feedObserver.disconnect();
   feedObserver = new IntersectionObserver(function(entries){
