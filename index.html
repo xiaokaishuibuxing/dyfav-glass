@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Cache-Control" content="no-cache">
-<!-- dyfav-glass v13 native-video -->
+<!-- dyfav-glass v14 tap-to-douyin -->
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -1210,14 +1210,14 @@ document.addEventListener("contextmenu", function(e){
 });
 
 
-/* ---------- 看过标记: opening a card leaves a dot on its cover ---------- */
+/* ---------- 看过标记: opening a card leaves a dot on its cover ----------
+   Card is a plain <a href=video target=_blank>: tap jumps straight to
+   Douyin (iOS wakes the app), no in-page player. Only mark seen here. */
 document.addEventListener("click", function(e){
   var card = e.target.closest ? e.target.closest(".card[data-idx]") : null;
   if (!card || e.target.closest(".author[data-author]")) return;
-  e.preventDefault();
   markSeen(parseInt(card.dataset.idx, 10));
   if (state.q.trim()) recordHistory(state.q);
-  openFeed(parseInt(card.dataset.idx, 10));
 });
 
 /* ---------- 侧边定位标识: finger left -> rail right, finger right -> rail left.
