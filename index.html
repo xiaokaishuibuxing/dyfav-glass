@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Cache-Control" content="no-cache">
-<!-- dyfav-glass v16 douyin-mobile-universal-link -->
+<!-- dyfav-glass v17 seen-cover-dim -->
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -288,14 +288,10 @@
   .top-btn.show{display:flex;animation:topPop .5s var(--spring)}
   @keyframes topPop{from{opacity:0;transform:translateX(-14px) scale(.6)}}
   
-  /* ---------- seen dot on opened cards ---------- */
-  .card .seen-dot{position:absolute;right:11px;bottom:12px;z-index:3;width:9px;height:9px;
-    border-radius:50%;background:var(--clay);box-shadow:0 0 0 2px rgba(255,255,255,.92),0 2px 6px rgba(0,0,0,.4);
-    animation:seenPop .45s var(--spring)}
-  @keyframes seenPop{from{transform:scale(0)}}
-  .card.seen .info{padding-right:30px}
-  body[data-density="list"] .card.seen .info{padding-right:30px}
-  body[data-density="small"] .card .seen-dot{right:8px;bottom:9px;width:8px;height:8px}
+  /* ---------- seen: cover dims slightly, no badge ---------- */
+  .card img{transition:filter .45s ease}
+  .card.seen img{filter:brightness(.85) saturate(.8)}
+  .card.seen .title{opacity:.72}
   /* ---------- side locator: appears opposite the sliding finger ---------- */
   .locator{position:fixed;top:50%;z-index:45;width:30px;height:min(52vh,420px);
     transform:translateY(-50%);pointer-events:none;
@@ -633,7 +629,7 @@ function freshState(){ return { cat: -1, q: "", month: null, author: null, shown
 var states = { a1: freshState(), a2: freshState(), all: freshState() };
 var histories = { a1: [], a2: [], all: [] };
 var state = states.a1;
-var seenSet = {};   /* 本次会话点开过的卡片（稳定 id），封面右下角小圆点 */
+var seenSet = {};   /* 本次会话点开过的卡片（稳定 id），封面轻微变暗 */
 var grid = document.getElementById("grid");
 var tabsEl = document.getElementById("tabs");
 var lens = document.getElementById("tabLens");
@@ -752,7 +748,6 @@ function cardHTML(it){
       + (account === "all" ? '<span class="acct-badge" aria-hidden="true">' + (it[8] ? "二" : "一") + "</span>" : "")
       + '<span class="info"><span class="title">' + esc(it[1]) + '</span>'
       + '<span class="by"><span class="author" data-author="' + esc(it[2]) + '">' + esc(it[2]) + '</span><span>' + esc(it[3]) + '</span></span></span>'
-      + (seen ? '<span class="seen-dot" aria-hidden="true"></span>' : "")
       + '</a>';
 }
 function render(){
@@ -1026,12 +1021,7 @@ function markSeen(idx){
   if (idx < 0 || seenSet[idx]) return;
   seenSet[idx] = true;
   var card = grid.querySelector('.card[data-idx="' + idx + '"]');
-  if (card && !card.querySelector(".seen-dot")) {
-    card.classList.add("seen");
-    var dot = document.createElement("span");
-    dot.className = "seen-dot"; dot.setAttribute("aria-hidden", "true");
-    card.appendChild(dot);
-  }
+  if (card) card.classList.add("seen");
 }
 function drawRandom(){
   var pool = filtered().length ? filtered() : ITEMS;
@@ -1227,7 +1217,7 @@ document.addEventListener("contextmenu", function(e){
 });
 
 
-/* ---------- 看过标记: opening a card leaves a dot on its cover ----------
+/* ---------- 看过标记: opening a card dims its cover ----------
    Card is a plain <a href=video target=_blank>: tap jumps straight to
    Douyin (iOS wakes the app), no in-page player. Only mark seen here. */
 document.addEventListener("click", function(e){
